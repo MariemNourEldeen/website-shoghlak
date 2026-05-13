@@ -161,6 +161,55 @@
     }
   }
 
+  function wireImageFallbacks(){
+    // Fix broken external thumbnails without altering layout.
+    const imgs = $all('img');
+    const getFallbackFor = (src) => {
+
+      // Use deterministic fallback per original URL to avoid randomness.
+      const map = {
+        'photo-1552662470-2aa5dcd1d6c3': 'https://images.unsplash.com/photo-1521737604893-d14cc237f11d?auto=format&fit=crop&w=1200&q=70',
+        'photo-1551297487-3f7e3b8f2ef1': 'https://images.unsplash.com/photo-1523952578875-3b5c3f1c3e8a?auto=format&fit=crop&w=1200&q=70',
+        'photo-1522202176988-66273c2fd55f': 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1200&q=70',
+        'photo-1523952578875-3b5c3f1c3e8a': 'https://images.unsplash.com/photo-1541888946425-d81bb19240f5?auto=format&fit=crop&w=1200&q=70',
+        'photo-1550475335-0a0f8e9bd2b8': 'https://images.unsplash.com/photo-1555949963-ff9c284c8bcd?auto=format&fit=crop&w=1200&q=70',
+        'photo-1556761175-4b46a572b786': 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=1200&q=70',
+        'photo-1555949963-ff9c284c8bcd': 'https://images.unsplash.com/photo-1550751827-4bd374c3f58b?auto=format&fit=crop&w=1200&q=70',
+        'photo-1581091215367-59ad9b87a6d7': 'https://images.unsplash.com/photo-1550751827-4bd374c3f58b?auto=format&fit=crop&w=1200&q=70',
+        'photo-1555066931-4365d14bab8c': 'https://images.unsplash.com/photo-1551288049-bebda4e38ef1?auto=format&fit=crop&w=1200&q=70',
+        'photo-1541888946425-d81bb19240f5': 'https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=1200&q=70',
+        'photo-1454165804606-c3d57bc86b40': 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=1200&q=70',
+        'photo-1521737604893-d14cc237f11d': 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=1200&q=70',
+        'photo-1518770660439-4636190af475': 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=1200&q=70',
+        'photo-1522071820081-009f0129c71c': 'https://images.unsplash.com/photo-1552662470-2aa5dcd1d6c3?auto=format&fit=crop&w=1200&q=70',
+        'photo-1550751827-4bd374c3f58b': 'https://images.unsplash.com/photo-1555949963-ff9c284c8bcd?auto=format&fit=crop&w=1200&q=70',
+        'photo-1551288049-bebda4e38ef1': 'https://images.unsplash.com/photo-1551033406-611cf9a28f66?auto=format&fit=crop&w=1200&q=70',
+        'photo-1551033406-611cf9a28f66': 'https://images.unsplash.com/photo-1523952578875-3b5c3f1c3e8a?auto=format&fit=crop&w=1200&q=70',
+      };
+      try {
+        const m = String(src || '').match(/photo-[0-9a-z-]+/i);
+        const key = m ? m[0] : '';
+        // Only replace if we have a mapping; otherwise use a safe general fallback.
+        if (map[key]) return map[key];
+      } catch {}
+      return 'https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=1200&q=70';
+    };
+
+    // Delegate via capture to handle dynamically injected images.
+    d.addEventListener('error', (e) => {
+      const img = e.target;
+      if (!(img instanceof HTMLImageElement)) return;
+      const src = img.getAttribute('src');
+      if (!src) return;
+
+      // Avoid infinite loops.
+      if (img.dataset.fallbackApplied === 'true') return;
+
+      img.dataset.fallbackApplied = 'true';
+      img.src = getFallbackFor(src);
+    }, true);
+  }
+
   // Initialize
   document.addEventListener('DOMContentLoaded', () => {
     window.ShoghlakStorage?.ensureSeeded?.();
@@ -168,9 +217,11 @@
     initThemeToggle();
     wireLandingActions();
     guardProtectedPages();
+    wireImageFallbacks();
 
     const year = $('#year');
     if (year) year.textContent = String(new Date().getFullYear());
   });
 })();
+
 
